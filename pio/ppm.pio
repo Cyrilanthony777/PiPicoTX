@@ -1,0 +1,53 @@
+;
+; PPM (Pulse Position Modulation) Generator for RC Transmitter
+;
+; This PIO program generates PPM pulses with precise timing.
+; PPM frame structure:
+;   - Sync pulse: ~3-20ms low
+;   - Channel pulses: 300us low + 1000-2000us high (per channel)
+;   - Frame rate: typically 22.5ms total
+;
+; Input: Pulse width in microseconds (from FIFO)
+; Output: PPM signal on configured pin
+;
+
+.program ppm
+
+.wrap_target
+    pull block           ; Wait for pulse width from FIFO
+    out x, 32            ; Move pulse width to X register
+
+    ; Generate HIGH pulse for the duration in X
+    set pins, 1          ; Set output HIGH
+pulse_loop:
+    jmp x-- pulse_loop [7]  ; Count down X, delay 8 cycles per loop
+
+    ; Generate LOW gap (300us fixed)
+    set pins, 0          ; Set output LOW
+    set y, 29            ; 300us @ 1MHz clock = 300 cycles / 10 = 30 loops
+gap_loop:
+    jmp y-- gap_loop [7] ; 10 cycles per loop
+
+.wrap
+
+% c-sdk {
+static inline void ppm_program_init(PIO pio, uint sm, uint offset, uint pin) {
+    // Configure the pin as PIO output
+    pio_gpio_init(pio, pin);
+    pio_sm_set_consecutive_pindirs(pio, sm, pin, 1, true);
+
+    // Get default config
+    pio_sm_config c = ppm_program_get_default_config(offset);
+
+    // Map SET pins to our output pin
+    sm_config_set_set_pins(&c, pin, 1);
+
+    // Set clock divider for 1MHz (1us per cycle)
+    // System clock is 133MHz for RP2350, so divide by 133
+    sm_config_set_clkdiv(&c, 133.0f);
+
+    // Load configuration and start state machine
+    pio_sm_init(pio, sm, offset, &c);
+    pio_sm_set_enabled(pio, sm, true);
+}
+%}
