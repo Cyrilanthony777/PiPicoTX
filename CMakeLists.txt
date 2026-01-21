@@ -14,6 +14,18 @@ set(CMAKE_CXX_STANDARD 17)
 # Initialize the Pico SDK
 pico_sdk_init()
 
+if (NOT DEFINED PICO_BOARD_VARIANT)
+    set(PICO_BOARD_VARIANT "A" CACHE STRING "Board Variant: A (30-pin) or B (80-pin)" FORCE)
+endif()
+
+if (PICO_BOARD_VARIANT STREQUAL "B")
+    add_compile_definitions(RP2350_BOARD_B=1)
+    message(STATUS "Building for RP2350B (80-pin, 8 ADC)")
+else()
+    add_compile_definitions(RP2350_BOARD_A=1)
+    message(STATUS "Building for RP2350A (Pico 2, 4 ADC)")
+endif()
+
 # EdgeTX extracted utilities
 add_library(edgetx_utils
     edgetx_extracted/utils/crc.cpp
