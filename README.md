@@ -15,26 +15,39 @@ A stripped-down RC transmitter firmware for Raspberry Pi Pico 2 (RP2350), using 
 - **Low latency**: 150Hz update rate (7ms) for all protocols
 - **Simple, clean codebase**: ~3,000 lines vs EdgeTX's 200,000+
 
-## Hardware Requirements
+## Hardware Variants
 
-### Minimum (Basic PPM TX)
-- Raspberry Pi Pico 2 (RP2350)
-- 2-4x 10k potentiometers (gimbals/sticks)
-- PPM-compatible receiver
-- 2S LiPo battery (7.4V) + 3.3V LDO regulator
+This firmware supports two variants of the RP2350 MCU, selected at build time.
 
-### Pinout
+### 1. RP2350A (Raspberry Pi Pico 2)
+- **Package**: 30-pin, QFN-60 (Pico 2 form factor)
+- **ADC Channels**: 4 (Internal)
+- **Total Inputs**: 8 Channels (4 Analog + 4 Digital)
+- **Build Flag**: Default (no flag needed)
 
-| Function | GPIO Pin | Description |
-|----------|----------|-------------|
-| ADC0 | GPIO 26 | Right Stick Horizontal |
-| ADC1 | GPIO 27 | Right Stick Vertical |
-| ADC2 | GPIO 28 | Left Stick Horizontal |
-| ADC3 | GPIO 29 | Left Stick Vertical / Throttle |
-| PPM Out | GPIO 15 | PPM signal output |
-| UART TX | GPIO 0 | SBUS/CRSF output |
-| UART RX | GPIO 1 | SBUS/CRSF input (telemetry) |
-| USB | USB port | CDC Console + HID Joystick |
+### 2. RP2350B (High I/O)
+- **Package**: 80-pin QFN
+- **ADC Channels**: 8 (Internal)
+- **Total Inputs**: 8 Channels (7 Analog + 1 Digital) + Battery Monitor
+- **Build Flag**: `-DPICO_BOARD_VARIANT=B`
+
+### Pinout Configuration
+
+| Function | RP2350A (Pico 2) GPIO | RP2350B GPIO | Description |
+|----------|-----------------------|--------------|-------------|
+| **Stick R-H** | 26 (ADC0) | 26 (ADC0) | CH1 |
+| **Stick R-V** | 27 (ADC1) | 27 (ADC1) | CH2 |
+| **Stick L-H** | 28 (ADC2) | 28 (ADC2) | CH3 |
+| **Stick L-V** | 29 (ADC3) | 29 (ADC3) | CH4 |
+| **Aux 1** | 2 (Digital) | 40 (ADC4) | CH5 |
+| **Aux 2** | 3 (Digital) | 41 (ADC5) | CH6 |
+| **Aux 3** | 4 (Digital) | 42 (ADC6) | CH7 |
+| **Aux 4** | 5 (Digital) | 7 (Digital) | CH8 |
+| **Battery** | N/A | 43 (ADC7) | Battery Voltage |
+| **PPM Out** | 15 | 15 | PPM Signal |
+| **UART TX** | 0 | 0 | SBUS/CRSF Out |
+| **UART RX** | 1 | 1 | SBUS/CRSF In |
+| **USB** | USB | USB | Console + HID |
 
 ## Project Structure
 
@@ -82,21 +95,31 @@ rp2350-rc-tx/
    sudo apt install cmake gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
    ```
 
-### Build Steps
+### Compile for RP2350A (Pico 2) - Default
 
 ```bash
 cd rp2350-rc-tx
 mkdir build
 cd build
 cmake ..
-make
+make -j4
 ```
 
-### Flash to Pico 2
+### Compile for RP2350B (80-pin)
+
+```bash
+cd rp2350-rc-tx
+mkdir build
+cd build
+cmake -DPICO_BOARD_VARIANT=B ..
+make -j4
+```
+
+### Flash to Device
 
 1. Hold BOOTSEL button while connecting USB
-2. Copy `rc_transmitter.uf2` to the mounted drive
-3. Pico will reboot and run the firmware
+2. Copy `build/rc_transmitter.uf2` to the mounted drive
+3. Device will reboot and run the firmware
 
 ## Usage
 

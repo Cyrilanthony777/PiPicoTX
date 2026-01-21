@@ -98,7 +98,14 @@ cmake ..
 
 ### Step 4: Build
 
+**Option A: For RP2350A (Pico 2) - Default**
 ```bash
+make -j4
+```
+
+**Option B: For RP2350B (80-pin)**
+```bash
+cmake -DPICO_BOARD_VARIANT=B ..
 make -j4
 ```
 
